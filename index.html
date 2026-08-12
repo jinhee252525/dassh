@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정부 안내서비스 검색</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Malgun Gothic", "맑은 고딕", -apple-system, sans-serif;
+    margin: 0; background: #f4f6f9; color: #263238; line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #1a5276, #2874a6);
+    color: #fff; padding: 28px 20px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 24px; }
+  header p { margin: 0; opacity: .9; font-size: 14px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px; }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    background: #fff; padding: 16px; border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 16px;
+  }
+  .controls input, .controls select {
+    padding: 10px 12px; border: 1px solid #cfd8dc; border-radius: 8px;
+    font-size: 15px; outline: none;
+  }
+  .controls input { flex: 1 1 240px; }
+  .controls input:focus, .controls select:focus { border-color: #2874a6; }
+  #count { margin-left: auto; font-weight: 700; color: #1a5276; font-size: 15px; }
+  #count b { color: #d35400; font-size: 18px; }
+  table { width: 100%; border-collapse: collapse; background: #fff;
+    border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #eceff1; font-size: 14px; }
+  th { background: #eaf2f8; color: #1a5276; font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fbfd; }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px;
+    background: #eaf2f8; color: #1a5276; font-size: 12px; font-weight: 600; }
+  .on { color: #1e8449; font-weight: 600; }
+  .off { color: #b03a2e; font-weight: 600; }
+  .empty { text-align: center; color: #90a4ae; padding: 40px; }
+  @media (max-width: 640px) {
+    #count { margin-left: 0; width: 100%; }
+    th, td { padding: 9px 8px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding-bottom:0;padding-top:0;">
+    <h1>🏛️ 정부 안내서비스 검색</h1>
+    <p>원하는 정부 안내서비스를 이름·분야로 빠르게 찾아보세요.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <input id="q" type="text" placeholder="🔍 서비스명 검색 (예: 연금, 면허)">
+    <select id="field">
+      <option value="">전체 분야</option>
+    </select>
+    <div id="count"></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>서비스명</th><th>안내분야</th><th>소관기관</th><th>온라인안내</th><th>콜센터</th>
+      </tr>
+    </thead>
+    <tbody id="list"></tbody>
+  </table>
+</div>
+
+<script>
+// ── 데이터는 HTML 안에 인라인 임베딩 (외부 fetch 금지 → 서버 없이 열어도 목록이 뜸) ──
+const DATA = [
+  {"서비스ID":"A001","서비스명":"주민등록 발급 안내","안내분야":"민원","소관기관":"국토교통부","온라인안내":"가능","콜센터":"1374"},
+  {"서비스ID":"A002","서비스명":"전입신고 안내","안내분야":"민원","소관기관":"보건복지부","온라인안내":"가능","콜센터":"1352"},
+  {"서비스ID":"A003","서비스명":"인감증명 안내","안내분야":"민원","소관기관":"국토교통부","온라인안내":"가능","콜센터":"1313"},
+  {"서비스ID":"A004","서비스명":"민원접수 안내","안내분야":"민원","소관기관":"교육부","온라인안내":"가능","콜센터":"1341"},
+  {"서비스ID":"A005","서비스명":"정부24 이용 안내","안내분야":"민원","소관기관":"국토교통부","온라인안내":"가능","콜센터":"1356"},
+  {"서비스ID":"A006","서비스명":"기초연금 안내","안내분야":"복지","소관기관":"행정안전부","온라인안내":"불가","콜센터":"1386"},
+  {"서비스ID":"A007","서비스명":"복지급여 안내","안내분야":"복지","소관기관":"고용노동부","온라인안내":"가능","콜센터":"1319"},
+  {"서비스ID":"A008","서비스명":"장애인지원 안내","안내분야":"복지","소관기관":"보건복지부","온라인안내":"가능","콜센터":"1337"},
+  {"서비스ID":"A009","서비스명":"아동수당 안내","안내분야":"복지","소관기관":"지자체","온라인안내":"가능","콜센터":"1326"},
+  {"서비스ID":"A010","서비스명":"지방세 납부 안내","안내분야":"세금","소관기관":"보건복지부","온라인안내":"가능","콜센터":"1357"},
+  {"서비스ID":"A011","서비스명":"취득세 안내","안내분야":"세금","소관기관":"국토교통부","온라인안내":"가능","콜센터":"1341"},
+  {"서비스ID":"A012","서비스명":"재산세 안내","안내분야":"세금","소관기관":"지자체","온라인안내":"가능","콜센터":"1317"},
+  {"서비스ID":"A013","서비스명":"자동차등록 안내","안내분야":"교통","소관기관":"국토교통부","온라인안내":"가능","콜센터":"1399"},
+  {"서비스ID":"A014","서비스명":"운전면허 안내","안내분야":"교통","소관기관":"보건복지부","온라인안내":"불가","콜센터":"1357"},
+  {"서비스ID":"A015","서비스명":"주정차단속 안내","안내분야":"교통","소관기관":"국토교통부","온라인안내":"가능","콜센터":"1367"},
+  {"서비스ID":"A016","서비스명":"재난지원금 안내","안내분야":"재난","소관기관":"행정안전부","온라인안내":"불가","콜센터":"1356"},
+  {"서비스ID":"A017","서비스명":"대피소 안내","안내분야":"재난","소관기관":"국세청","온라인안내":"가능","콜센터":"1359"},
+  {"서비스ID":"A018","서비스명":"안전신고 안내","안내분야":"재난","소관기관":"국세청","온라인안내":"가능","콜센터":"1357"},
+  {"서비스ID":"A019","서비스명":"국민취업지원 안내","안내분야":"일자리","소관기관":"지자체","온라인안내":"가능","콜센터":"1386"},
+  {"서비스ID":"A020","서비스명":"구직급여 안내","안내분야":"일자리","소관기관":"국토교통부","온라인안내":"불가","콜센터":"1350"},
+  {"서비스ID":"A021","서비스명":"청년일자리 안내","안내분야":"일자리","소관기관":"지자체","온라인안내":"가능","콜센터":"1392"},
+  {"서비스ID":"A022","서비스명":"평생교육 안내","안내분야":"교육","소관기관":"국토교통부","온라인안내":"가능","콜센터":"1379"},
+  {"서비스ID":"A023","서비스명":"학자금 안내","안내분야":"교육","소관기관":"지자체","온라인안내":"가능","콜센터":"1324"},
+  {"서비스ID":"A024","서비스명":"교육비지원 안내","안내분야":"교육","소관기관":"행정안전부","온라인안내":"가능","콜센터":"1368"}
+];
+
+const q = document.getElementById('q');
+const field = document.getElementById('field');
+const count = document.getElementById('count');
+const list = document.getElementById('list');
+
+// 안내분야 드롭다운 자동 채우기 (중복 제거)
+[...new Set(DATA.map(x => x.안내분야))].forEach(f => field.add(new Option(f, f)));
+
+function render() {
+  const kw = q.value.trim();
+  const rows = DATA.filter(x =>
+    x.서비스명.includes(kw) &&                       // 서비스명 키워드 검색
+    (!field.value || x.안내분야 === field.value)      // 안내분야 필터 (동시 적용)
+  );
+  count.innerHTML = '표시 <b>' + rows.length + '</b> / 전체 ' + DATA.length + '건';
+  if (rows.length === 0) {
+    list.innerHTML = '<tr><td colspan="5" class="empty">검색 결과가 없습니다.</td></tr>';
+    return;
+  }
+  list.innerHTML = rows.map(x =>
+    '<tr>' +
+      '<td>' + x.서비스명 + '</td>' +
+      '<td><span class="tag">' + x.안내분야 + '</span></td>' +
+      '<td>' + x.소관기관 + '</td>' +
+      '<td class="' + (x.온라인안내 === '가능' ? 'on' : 'off') + '">' + x.온라인안내 + '</td>' +
+      '<td>' + x.콜센터 + '</td>' +
+    '</tr>'
+  ).join('');
+}
+
+q.oninput = render;
+field.onchange = render;
+render();  // 최초 24건 전체 표시
+</script>
+</body>
+</html>
